@@ -1,0 +1,212 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle warm paper vignette without noisy patterns */
+body {
+  background-image:
+    radial-gradient(ellipse 100% 60% at 50% 0%, rgba(255, 253, 248, 0.85) 0%, rgba(244, 239, 230, 0) 70%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(226, 215, 196, 0.5) 0%, rgba(244, 239, 230, 0) 70%);
+  background-attachment: fixed;
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  margin: 0;
+  color: var(--ink-primary);
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--brass-gold);
+  outline-offset: 2px;
+}
+
+/* Reusable Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  box-shadow: 0 2px 8px rgba(28, 22, 19, 0.22);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #2f2520;
+  box-shadow: 0 4px 14px rgba(28, 22, 19, 0.26);
+}
+
+.btn-emerald {
+  background: var(--note-green);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(22, 163, 74, 0.28);
+}
+
+.btn-emerald:hover:not(:disabled) {
+  background: var(--note-green-deep);
+}
+
+.btn-secondary {
+  background: var(--surface-paper);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 8px 12px;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(28, 22, 19, 0.06);
+  color: var(--ink-primary);
+}
+
+.btn-danger-soft {
+  background: var(--note-red-surface);
+  color: var(--note-red-deep);
+  border: 1px solid var(--note-red-border);
+}
+
+.btn-danger-soft:hover:not(:disabled) {
+  background: #fbdada;
+}
+
+.btn-sm {
+  padding: 7px 12px;
+  font-size: 0.84rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-lg {
+  padding: 13px 24px;
+  font-size: 0.98rem;
+}
+
+/* Segmented Control */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-sunken);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.segmented-option {
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.segmented-option:hover {
+  color: var(--ink-primary);
+}
+
+.segmented-option[aria-pressed='true'],
+.segmented-option.is-active {
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Landscape Advisory Banner (portrait small screens only) */
+.landscape-advisory {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--wood-walnut);
+  color: var(--ink-inverse);
+  font-size: 0.84rem;
+}
+
+.landscape-advisory-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .landscape-advisory {
+    display: flex;
+  }
+}

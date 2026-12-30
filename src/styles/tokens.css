@@ -1,0 +1,65 @@
+:root {
+  /* Conservatory Warm Surface Palette */
+  --surface-canvas: #f4efe6;
+  --surface-paper: #fdfbf7;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #e9e1d2;
+  --surface-warm-tint: #f8f4ec;
+
+  /* Typography Ink Hierarchy */
+  --ink-primary: #1c1613;
+  --ink-secondary: #564b42;
+  --ink-muted: #827467;
+  --ink-inverse: #faf6ee;
+  --ink-inverse-muted: #c2b5a4;
+
+  /* Hairlines & Dividers */
+  --border-subtle: rgba(28, 22, 19, 0.09);
+  --border-medium: rgba(28, 22, 19, 0.16);
+  --border-strong: rgba(28, 22, 19, 0.28);
+
+  /* Instrument Materials */
+  --wood-ebony: #181310;
+  --wood-walnut: #271d17;
+  --wood-rosewood: #36251d;
+  --felt-crimson: #7b1d26;
+  --brass-gold: #b0853d;
+  --brass-bright: #d4aa63;
+  --brass-deep: #876123;
+
+  /* Semantic Game Feedback (Explicitly vivid & crisp) */
+  --note-green: #16a34a;
+  --note-green-bright: #22c55e;
+  --note-green-deep: #15803d;
+  --note-green-surface: #e6f9ed;
+  --note-green-border: rgba(22, 163, 74, 0.34);
+
+  --note-red: #dc2626;
+  --note-red-bright: #ef4444;
+  --note-red-deep: #b91c1c;
+  --note-red-surface: #fdecec;
+  --note-red-border: rgba(220, 38, 38, 0.34);
+
+  --note-amber: #c98a2e;
+  --note-amber-surface: #fdf4e3;
+
+  /* Typography Families */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(28, 22, 19, 0.06);
+  --shadow-sm: 0 2px 8px rgba(28, 22, 19, 0.07), 0 1px 2px rgba(28, 22, 19, 0.05);
+  --shadow-md: 0 10px 28px rgba(28, 22, 19, 0.1), 0 2px 6px rgba(28, 22, 19, 0.05);
+  --shadow-piano: 0 26px 56px rgba(18, 12, 8, 0.28), 0 8px 18px rgba(18, 12, 8, 0.18);
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
