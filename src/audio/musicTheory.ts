@@ -13,7 +13,7 @@ export interface PianoKeyInfo {
   flatPitchClass?: string;
   /** Solfege syllable (Do, Re, Mi...) */
   solfege: string;
-  /** Octave number (e.g. 3, 4, 5) */
+  /** Octave number (e.g. 2..7) */
   octave: number;
   /** True for black keys (sharps/flats) */
   isBlack: boolean;
@@ -21,7 +21,7 @@ export interface PianoKeyInfo {
   frequency: number;
   /** Optional computer keyboard shortcut character */
   hotkey?: string;
-  /** Normalized horizontal position index among white keys (used for layout) */
+  /** White-key index within the built range */
   whiteIndex: number;
 }
 
@@ -29,7 +29,7 @@ export interface ChordDefinition {
   id: string;
   name: string;
   symbol: string;
-  intervals: number[]; // semitones from root
+  intervals: number[];
 }
 
 const PITCH_CLASSES = [
@@ -48,12 +48,11 @@ const PITCH_CLASSES = [
 ] as const;
 
 /**
- * Ergonomic two-octave computer keyboard layout (C3–C5):
+ * Ergonomic two-octave computer keyboard layout centered on C3–C5:
  * Lower octave (C3–B3): Z X C V B N M (white), S D G H J (black)
  * Upper octave (C4–C5): Q W E R T Y U I (white), 2 3 5 6 7 (black)
  */
 export const MIDI_TO_HOTKEY: Record<number, string> = {
-  // Octave 3
   48: 'Z',
   49: 'S',
   50: 'X',
@@ -66,7 +65,6 @@ export const MIDI_TO_HOTKEY: Record<number, string> = {
   57: 'N',
   58: 'J',
   59: 'M',
-  // Octave 4 + C5
   60: 'Q',
   61: '2',
   62: 'W',
@@ -90,7 +88,7 @@ export function midiToFrequency(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-export function buildPianoKeys(startMidi = 48, endMidi = 72): PianoKeyInfo[] {
+export function buildPianoKeys(startMidi = 36, endMidi = 96): PianoKeyInfo[] {
   const keys: PianoKeyInfo[] = [];
   let whiteCount = 0;
 
@@ -123,11 +121,14 @@ export function buildPianoKeys(startMidi = 48, endMidi = 72): PianoKeyInfo[] {
   return keys;
 }
 
-/** Standard 2-octave + top C range (C3 to C5, 25 keys) */
-export const PIANO_KEYS: PianoKeyInfo[] = buildPianoKeys(48, 72);
+/** Full 61-key concert keyboard range (C2 = MIDI 36 to C7 = MIDI 96; 36 white keys, 25 black keys) */
+export const FULL_PIANO_KEYS: PianoKeyInfo[] = buildPianoKeys(36, 96);
+
+/** Alias for compatibility across games */
+export const PIANO_KEYS: PianoKeyInfo[] = FULL_PIANO_KEYS;
 
 export const MIDI_TO_KEY: Record<number, PianoKeyInfo> = Object.fromEntries(
-  PIANO_KEYS.map((key) => [key.midi, key])
+  FULL_PIANO_KEYS.map((key) => [key.midi, key])
 );
 
 export function getKeyInfo(midi: number): PianoKeyInfo | undefined {
@@ -140,7 +141,6 @@ export function formatNoteDisplay(midi: number): string {
   return info.name.replace('#', '♯');
 }
 
-/** Common chord templates ready for future chord-training games */
 export const CHORD_DEFINITIONS: ChordDefinition[] = [
   { id: 'major', name: 'Major Triad', symbol: '', intervals: [0, 4, 7] },
   { id: 'minor', name: 'Minor Triad', symbol: 'm', intervals: [0, 3, 7] },

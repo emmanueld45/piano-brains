@@ -1,10 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, Trash2, Music2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Trash2,
+  Music2,
+  ZoomIn,
+  ZoomOut,
+  Tag,
+  Waves,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { CHORD_DEFINITIONS, formatNoteDisplay, getKeyInfo } from '../../audio/musicTheory';
 import { pianoEngine } from '../../audio/pianoEngine';
-import { Piano } from '../../components/Piano/Piano';
+import { Piano, ZOOM_PRESETS } from '../../components/Piano/Piano';
 import { useKeyboardPiano } from '../../hooks/useKeyboardPiano';
-import type { GameRuntimeProps, PianoKeyVisualState } from '../types';
+import type { KeyLabelMode, GameRuntimeProps, PianoKeyVisualState } from '../types';
 import '../sequence-recall/SequenceRecall.css';
 
 function detectChordName(heldMidis: number[]): string | null {
@@ -39,13 +49,13 @@ export function FreePlayGame({
 }: GameRuntimeProps) {
   const [heldMidis, setHeldMidis] = useState<number[]>([]);
   const [history, setHistory] = useState<number[]>([]);
-  const [lastMidi, setLastMidi] = useState<number | null>(null);
-  const [octaves, setOctaves] = useState<1 | 2>(2);
+  const [zoomIdx, setZoomIdx] = useState<number>(2); // 18 white keys (C4–F6 default)
+  const [muted, setMuted] = useState(() => pianoEngine.isMuted());
+  const [sustain, setSustain] = useState(() => pianoEngine.isSustainEnabled());
 
   const handleNoteOn = useCallback((midi: number, velocity = 0.84) => {
     pianoEngine.unlock();
     pianoEngine.noteOn(midi, velocity);
-    setLastMidi(midi);
     setHeldMidis((prev) => (prev.includes(midi) ? prev : [...prev, midi]));
     setHistory((prev) => [...prev.slice(-11), midi]);
   }, []);
@@ -71,6 +81,23 @@ export function FreePlayGame({
 
   const detectedChord = useMemo(() => detectChordName(heldMidis), [heldMidis]);
 
+  const cycleLabelMode = () => {
+    const order: KeyLabelMode[] = ['notes', 'hotkeys', 'none'];
+    onChangeLabelMode(order[(order.indexOf(labelMode) + 1) % order.length]);
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    pianoEngine.setMuted(next);
+  };
+
+  const toggleSustain = () => {
+    const next = !sustain;
+    setSustain(next);
+    pianoEngine.setSustain(next);
+  };
+
   return (
     <div className="game-screen">
       <header className="game-hud">
@@ -88,7 +115,7 @@ export function FreePlayGame({
 
           <span className="hud-level-chip" style={{ cursor: 'default' }}>
             <Music2 size={13} />
-            <span>FREE PLAY</span>
+            <span>Grand Piano</span>
           </span>
         </div>
 
@@ -105,33 +132,12 @@ export function FreePlayGame({
             </div>
           ) : (
             <span className="hud-status" style={{ color: 'var(--ink-secondary)' }}>
-              Tap keys or press 3+ notes to detect chords
+              Drag the minimap to slide octaves (C2–C7)
             </span>
           )}
         </div>
 
         <div className="hud-right">
-          <div className="app-segmented" role="group" aria-label="Octave view">
-            <button
-              id="freeplay-oct-1"
-              type="button"
-              className="app-seg-item"
-              aria-pressed={octaves === 1}
-              onClick={() => setOctaves(1)}
-            >
-              1 Oct
-            </button>
-            <button
-              id="freeplay-oct-2"
-              type="button"
-              className="app-seg-item"
-              aria-pressed={octaves === 2}
-              onClick={() => setOctaves(2)}
-            >
-              2 Oct
-            </button>
-          </div>
-
           <button
             id="freeplay-clear-history"
             type="button"
@@ -143,6 +149,67 @@ export function FreePlayGame({
           >
             <Trash2 size={14} />
           </button>
+
+          <span className="hud-divider" aria-hidden="true" />
+
+          <button
+            id="piano-zoom-in"
+            type="button"
+            className="app-btn app-btn-icon"
+            disabled={zoomIdx <= 0}
+            onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
+            aria-label="Larger keys"
+            title="Larger keys"
+          >
+            <ZoomIn size={15} />
+          </button>
+
+          <button
+            id="piano-zoom-out"
+            type="button"
+            className="app-btn app-btn-icon"
+            disabled={zoomIdx >= ZOOM_PRESETS.length - 1}
+            onClick={() => setZoomIdx((i) => Math.min(ZOOM_PRESETS.length - 1, i + 1))}
+            aria-label="Show more keys"
+            title="Show more keys"
+          >
+            <ZoomOut size={15} />
+          </button>
+
+          <button
+            id="piano-toggle-labels"
+            type="button"
+            className={`app-btn app-btn-icon ${labelMode !== 'none' ? 'app-btn-brass' : ''}`}
+            onClick={cycleLabelMode}
+            aria-label={`Key labels: ${labelMode}`}
+            title={`Key labels: ${labelMode}`}
+          >
+            <Tag size={14} />
+          </button>
+
+          <button
+            id="piano-toggle-sustain"
+            type="button"
+            className={`app-btn app-btn-icon ${sustain ? 'app-btn-brass' : ''}`}
+            onClick={toggleSustain}
+            aria-pressed={sustain}
+            aria-label="Toggle sustain pedal"
+            title="Sustain pedal"
+          >
+            <Waves size={14} />
+          </button>
+
+          <button
+            id="piano-toggle-mute"
+            type="button"
+            className={`app-btn app-btn-icon ${muted ? 'app-btn-danger' : ''}`}
+            onClick={toggleMute}
+            aria-pressed={muted}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            title={muted ? 'Unmute' : 'Mute'}
+          >
+            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          </button>
         </div>
       </header>
 
@@ -150,11 +217,9 @@ export function FreePlayGame({
         keyStates={keyStates}
         onNoteOn={handleNoteOn}
         onNoteOff={handleNoteOff}
-        visibleRange={octaves === 1 ? { startMidi: 60, endMidi: 72 } : { startMidi: 48, endMidi: 72 }}
+        visibleWhiteCount={ZOOM_PRESETS[zoomIdx]}
+        focusStartMidi={60}
         labelMode={labelMode}
-        onChangeLabelMode={onChangeLabelMode}
-        lastNoteMidi={lastMidi}
-        lastNoteTone="normal"
       />
     </div>
   );

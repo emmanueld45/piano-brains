@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,13 +10,19 @@ import {
   AlertCircle,
   Trophy,
   Volume2,
+  VolumeX,
   Minus,
   Plus,
+  ZoomIn,
+  ZoomOut,
+  Tag,
+  Waves,
 } from 'lucide-react';
 import { formatNoteDisplay } from '../../audio/musicTheory';
-import { Piano } from '../../components/Piano/Piano';
+import { pianoEngine } from '../../audio/pianoEngine';
+import { Piano, ZOOM_PRESETS } from '../../components/Piano/Piano';
 import { useKeyboardPiano } from '../../hooks/useKeyboardPiano';
-import type { GameRuntimeProps } from '../types';
+import type { KeyLabelMode, GameRuntimeProps } from '../types';
 import {
   TEMPO_CONFIG,
   getSpanBounds,
@@ -50,6 +56,21 @@ export function SequenceRecallGame({
     handleNoteOff,
   } = useSequenceRecall({ onUpdateProgress });
 
+  // Default zoom index 2 => 18 white keys (~2.5 octaves, slender mobile piano proportions)
+  const [zoomIdx, setZoomIdx] = useState<number>(2);
+  const [focusVersion, setFocusVersion] = useState<number>(0);
+  const [muted, setMuted] = useState(() => pianoEngine.isMuted());
+  const [sustain, setSustain] = useState(() => pianoEngine.isSustainEnabled());
+
+  const visibleWhiteCount = ZOOM_PRESETS[zoomIdx];
+
+  // Auto-recenter the keyboard viewport whenever a preview begins
+  useEffect(() => {
+    if (state.phase === 'preview') {
+      setFocusVersion((v) => v + 1);
+    }
+  }, [state.phase, state.sequence]);
+
   useKeyboardPiano({
     enabled: state.phase !== 'preview' && state.phase !== 'setup',
     onNoteOn: handleNoteOn,
@@ -72,34 +93,51 @@ export function SequenceRecallGame({
 
   const spanBounds = getSpanBounds(state.settings.span);
 
+  const cycleLabelMode = () => {
+    const order: KeyLabelMode[] = ['notes', 'hotkeys', 'none'];
+    onChangeLabelMode(order[(order.indexOf(labelMode) + 1) % order.length]);
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    pianoEngine.setMuted(next);
+  };
+
+  const toggleSustain = () => {
+    const next = !sustain;
+    setSustain(next);
+    pianoEngine.setSustain(next);
+  };
+
   const renderHudStatus = () => {
     switch (state.phase) {
       case 'setup':
-        return <span className="hud-status">Sequence Recall · Choose a level to begin</span>;
+        return <span className="hud-status">Sequence Recall</span>;
       case 'preview':
         return (
           <span className="hud-status is-preview">
-            <Volume2 size={15} />
-            Watch green keys · {Math.max(1, state.previewStepIndex + 1)}/{state.sequence.length}
+            <Volume2 size={14} />
+            Watch green · {Math.max(1, state.previewStepIndex + 1)}/{state.sequence.length}
           </span>
         );
       case 'playing':
         return (
           <span className="hud-status">
-            Your turn · Note {state.playerInputIndex + 1} of {state.sequence.length}
+            Your turn · {state.playerInputIndex + 1}/{state.sequence.length}
           </span>
         );
       case 'mistake':
         return (
           <span className="hud-status is-mistake">
-            <AlertCircle size={15} />
-            Wrong ({state.wrongMidi !== null ? formatNoteDisplay(state.wrongMidi) : 'miss'}) — try again from note 1
+            <AlertCircle size={14} />
+            Wrong: {state.wrongMidi !== null ? formatNoteDisplay(state.wrongMidi) : 'miss'}
           </span>
         );
       case 'success':
         return (
           <span className="hud-status is-success">
-            <Trophy size={15} />
+            <Trophy size={14} />
             Level {state.currentLevel} Cleared!
           </span>
         );
@@ -108,7 +146,7 @@ export function SequenceRecallGame({
 
   return (
     <div className="game-screen">
-      {/* Slim Native App Top HUD */}
+      {/* Single Slim Dark Top Bar */}
       <header className={`game-hud phase-${state.phase}`}>
         <div className="hud-left">
           <button
@@ -176,7 +214,7 @@ export function SequenceRecallGame({
                 title="Try this level again"
               >
                 <RefreshCw size={14} />
-                <span className="hud-btn-label">Replay Lvl</span>
+                <span className="hud-btn-label">Same Lvl</span>
               </button>
               <button
                 id="seq-next-level-btn"
@@ -208,7 +246,7 @@ export function SequenceRecallGame({
                 className="app-btn"
                 disabled={state.phase === 'preview'}
                 onClick={retrySameLevelFresh}
-                title="Try same level with a new sequence"
+                title="Try same level with a fresh sequence"
               >
                 <RefreshCw size={14} />
                 <span className="hud-btn-label">Same Lvl</span>
@@ -227,6 +265,68 @@ export function SequenceRecallGame({
               </button>
             </>
           ) : null}
+
+          <span className="hud-divider" aria-hidden="true" />
+
+          {/* Piano Zoom In / Out (Number of visible keys on screen) */}
+          <button
+            id="piano-zoom-in"
+            type="button"
+            className="app-btn app-btn-icon"
+            disabled={zoomIdx <= 0}
+            onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
+            aria-label="Zoom in keys (wider keys)"
+            title="Larger keys"
+          >
+            <ZoomIn size={15} />
+          </button>
+
+          <button
+            id="piano-zoom-out"
+            type="button"
+            className="app-btn app-btn-icon"
+            disabled={zoomIdx >= ZOOM_PRESETS.length - 1}
+            onClick={() => setZoomIdx((i) => Math.min(ZOOM_PRESETS.length - 1, i + 1))}
+            aria-label="Zoom out keys (show more octaves)"
+            title="Show more keys"
+          >
+            <ZoomOut size={15} />
+          </button>
+
+          <button
+            id="piano-toggle-labels"
+            type="button"
+            className={`app-btn app-btn-icon ${labelMode !== 'none' ? 'app-btn-brass' : ''}`}
+            onClick={cycleLabelMode}
+            aria-label={`Key labels: ${labelMode}`}
+            title={`Key labels: ${labelMode} (click to cycle)`}
+          >
+            <Tag size={14} />
+          </button>
+
+          <button
+            id="piano-toggle-sustain"
+            type="button"
+            className={`app-btn app-btn-icon ${sustain ? 'app-btn-brass' : ''}`}
+            onClick={toggleSustain}
+            aria-pressed={sustain}
+            aria-label="Toggle sustain pedal"
+            title="Sustain pedal"
+          >
+            <Waves size={14} />
+          </button>
+
+          <button
+            id="piano-toggle-mute"
+            type="button"
+            className={`app-btn app-btn-icon ${muted ? 'app-btn-danger' : ''}`}
+            onClick={toggleMute}
+            aria-pressed={muted}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            title={muted ? 'Unmute' : 'Mute'}
+          >
+            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          </button>
         </div>
       </header>
 
@@ -248,21 +348,20 @@ export function SequenceRecallGame({
         </div>
       )}
 
-      {/* Full-Screen Edge-to-Edge Landscape Piano */}
+      {/* Full-Screen Slender Landscape Piano + 61-Key Minimap */}
       <Piano
         keyStates={state.keyStates}
         onNoteOn={handleNoteOn}
         onNoteOff={handleNoteOff}
         disabled={state.phase === 'preview' || state.phase === 'setup'}
-        visibleRange={{ startMidi: spanBounds.minMidi, endMidi: spanBounds.maxMidi }}
+        visibleWhiteCount={visibleWhiteCount}
+        focusStartMidi={spanBounds.minMidi}
+        focusVersion={focusVersion}
         whiteKeysOnly={state.settings.keyPool === 'white'}
         labelMode={labelMode}
-        onChangeLabelMode={onChangeLabelMode}
-        lastNoteMidi={state.lastPlayedMidi}
-        lastNoteTone={state.lastNoteTone}
       />
 
-      {/* Floating Pre-Game Level Selection Sheet (Appears before playing or when tapping LVL) */}
+      {/* Floating Pre-Game Level Selection Sheet */}
       {state.phase === 'setup' && (
         <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Select Level">
           <div className="level-sheet">
@@ -371,7 +470,7 @@ export function SequenceRecallGame({
                 </div>
 
                 <div className="sheet-control-group">
-                  <span className="sheet-label">Piano</span>
+                  <span className="sheet-label">Note Span</span>
                   <div className="app-segmented">
                     {(['one-octave', 'two-octaves'] as SpanMode[]).map((span) => (
                       <button

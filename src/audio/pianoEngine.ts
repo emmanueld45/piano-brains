@@ -206,8 +206,8 @@ class AcousticPianoEngine {
     const vel = Math.max(0.15, Math.min(1, velocity));
     const baseFreq = midiToFrequency(midi);
 
-    // Register normalization: 0 at C3 (48), 1 at C5 (72)
-    const registerNorm = Math.max(0, Math.min(1, (midi - 48) / 24));
+    // Register normalization across 61-key range: 0 at C2 (36), 1 at C7 (96)
+    const registerNorm = Math.max(0, Math.min(1, (midi - 36) / 60));
 
     // Gently damp oldest voice on same key if re-struck rapidly (keeps polyphony lush without mud)
     const existing = this.activeVoices.get(midi) ?? [];

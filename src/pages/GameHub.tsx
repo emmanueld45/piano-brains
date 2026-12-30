@@ -133,7 +133,7 @@ export function GameHub({ onSelectGame, getProgress }: GameHubProps) {
                           ? `Cleared Lvl ${progress.highestLevelCleared}`
                           : isFeatured
                           ? 'Pick any level'
-                          : '1 & 2 Octaves'}
+                          : '61 Keys · C2–C7'}
                       </span>
                     </>
                   ) : (

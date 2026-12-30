@@ -12,29 +12,36 @@
   background: var(--app-bg);
 }
 
-/* Slim Native Top HUD Bar */
+/* Single Slim Native Top App Bar (Matching Mobile Grand Piano Layout) */
 .game-hud {
   flex: 0 0 auto;
-  min-height: 54px;
-  padding: max(6px, var(--safe-top)) max(14px, var(--safe-right)) 6px max(14px, var(--safe-left));
+  min-height: 46px;
+  padding: max(4px, var(--safe-top)) max(10px, var(--safe-right)) 4px max(10px, var(--safe-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  background: linear-gradient(180deg, #1f1814 0%, #17120e 100%);
-  border-bottom: 1px solid var(--line-subtle);
+  gap: 8px;
+  background: #111111;
+  border-bottom: 1px solid #262626;
   z-index: 10;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .game-hud.phase-mistake {
-  background: linear-gradient(180deg, #2d1414 0%, #1c1110 100%);
+  background: #271111;
   border-bottom-color: var(--note-red-border);
 }
 
 .game-hud.phase-success {
-  background: linear-gradient(180deg, #13281b 0%, #111c15 100%);
+  background: #102417;
   border-bottom-color: var(--note-green-border);
+}
+
+.hud-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 2px;
 }
 
 .hud-left,
