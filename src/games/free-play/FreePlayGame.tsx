@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Trash2, Music2 } from 'lucide-react';
+import { ArrowLeft, Trash2, Music2 } from 'lucide-react';
 import { CHORD_DEFINITIONS, formatNoteDisplay, getKeyInfo } from '../../audio/musicTheory';
 import { pianoEngine } from '../../audio/pianoEngine';
 import { Piano } from '../../components/Piano/Piano';
 import { useKeyboardPiano } from '../../hooks/useKeyboardPiano';
 import type { GameRuntimeProps, PianoKeyVisualState } from '../types';
+import '../sequence-recall/SequenceRecall.css';
 
 function detectChordName(heldMidis: number[]): string | null {
   if (heldMidis.length < 3) return null;
@@ -24,7 +25,7 @@ function detectChordName(heldMidis: number[]): string | null {
       ) {
         const rootKey = getKeyInfo(60 + rootPc);
         const rootLabel = (rootKey?.pitchClass ?? 'C').replace('#', '♯');
-        return `${rootLabel}${def.symbol} (${def.name})`;
+        return `${rootLabel}${def.symbol} · ${def.name}`;
       }
     }
   }
@@ -39,13 +40,14 @@ export function FreePlayGame({
   const [heldMidis, setHeldMidis] = useState<number[]>([]);
   const [history, setHistory] = useState<number[]>([]);
   const [lastMidi, setLastMidi] = useState<number | null>(null);
+  const [octaves, setOctaves] = useState<1 | 2>(2);
 
-  const handleNoteOn = useCallback((midi: number, velocity = 0.82) => {
+  const handleNoteOn = useCallback((midi: number, velocity = 0.84) => {
     pianoEngine.unlock();
     pianoEngine.noteOn(midi, velocity);
     setLastMidi(midi);
     setHeldMidis((prev) => (prev.includes(midi) ? prev : [...prev, midi]));
-    setHistory((prev) => [...prev.slice(-15), midi]);
+    setHistory((prev) => [...prev.slice(-11), midi]);
   }, []);
 
   const handleNoteOff = useCallback((midi: number) => {
@@ -70,68 +72,89 @@ export function FreePlayGame({
   const detectedChord = useMemo(() => detectChordName(heldMidis), [heldMidis]);
 
   return (
-    <div className="seq-game">
-      <section className="seq-stage-bar" aria-label="Free Play Studio">
-        <div className="seq-stage-top">
-          <div className="seq-stage-meta">
-            <div className="seq-level-pill">
-              STUDIO
-              <span>Free Play</span>
-            </div>
-            <span className="seq-status-text">
-              <Music2 size={17} color="#a67b37" />
-              {detectedChord
-                ? `Chord detected: ${detectedChord}`
-                : 'Play freely — press 3+ notes together to identify chords live'}
-            </span>
-          </div>
+    <div className="game-screen">
+      <header className="game-hud">
+        <div className="hud-left">
+          <button
+            id="freeplay-exit-btn"
+            type="button"
+            className="app-btn app-btn-icon"
+            onClick={onExit}
+            aria-label="Back to Games"
+            title="Back to Games"
+          >
+            <ArrowLeft size={16} />
+          </button>
 
-          <div className="seq-stage-actions">
-            <button
-              id="freeplay-clear-history"
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={history.length === 0}
-              onClick={() => setHistory([])}
-            >
-              <Trash2 size={14} />
-              <span>Clear Notes</span>
-            </button>
-            <button
-              id="freeplay-exit-btn"
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={onExit}
-            >
-              Back to Games
-            </button>
-          </div>
+          <span className="hud-level-chip" style={{ cursor: 'default' }}>
+            <Music2 size={13} />
+            <span>FREE PLAY</span>
+          </span>
         </div>
 
-        <div className="seq-slots-row" aria-label="Recently played notes">
-          {history.length === 0 ? (
-            <span style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Recent notes will appear here as you play on the piano, computer keyboard (Z–M / Q–I), or MIDI controller.
-            </span>
+        <div className="hud-center">
+          {detectedChord ? (
+            <span className="hud-status is-success">{detectedChord}</span>
+          ) : history.length > 0 ? (
+            <div className="hud-slots" aria-label="Played notes">
+              {history.map((midi, i) => (
+                <span key={`${i}-${midi}`} className="hud-slot is-matched">
+                  {formatNoteDisplay(midi)}
+                </span>
+              ))}
+            </div>
           ) : (
-            history.map((midi, i) => (
-              <div key={`${i}-${midi}`} className="seq-slot is-matched">
-                {formatNoteDisplay(midi)}
-              </div>
-            ))
+            <span className="hud-status" style={{ color: 'var(--ink-secondary)' }}>
+              Tap keys or press 3+ notes to detect chords
+            </span>
           )}
         </div>
-      </section>
+
+        <div className="hud-right">
+          <div className="app-segmented" role="group" aria-label="Octave view">
+            <button
+              id="freeplay-oct-1"
+              type="button"
+              className="app-seg-item"
+              aria-pressed={octaves === 1}
+              onClick={() => setOctaves(1)}
+            >
+              1 Oct
+            </button>
+            <button
+              id="freeplay-oct-2"
+              type="button"
+              className="app-seg-item"
+              aria-pressed={octaves === 2}
+              onClick={() => setOctaves(2)}
+            >
+              2 Oct
+            </button>
+          </div>
+
+          <button
+            id="freeplay-clear-history"
+            type="button"
+            className="app-btn app-btn-icon"
+            disabled={history.length === 0}
+            onClick={() => setHistory([])}
+            aria-label="Clear note history"
+            title="Clear note history"
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      </header>
 
       <Piano
         keyStates={keyStates}
         onNoteOn={handleNoteOn}
         onNoteOff={handleNoteOff}
+        visibleRange={octaves === 1 ? { startMidi: 60, endMidi: 72 } : { startMidi: 48, endMidi: 72 }}
         labelMode={labelMode}
         onChangeLabelMode={onChangeLabelMode}
         lastNoteMidi={lastMidi}
         lastNoteTone="normal"
-        showFeedbackLegend={false}
       />
     </div>
   );
